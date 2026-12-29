@@ -7,4 +7,5 @@ uploads/
 *.mp4
 *.mov
 *.pt
+*.jpg
 .DS_Store
