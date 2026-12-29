@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Open-Vocabulary Surveillance Agent</title>
+<style>
+:root{font-family:Inter,system-ui,Arial;color:#e8edf5;background:#0b1220}
+body{margin:0}.wrap{max-width:1100px;margin:auto;padding:28px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:25px;margin:0}p{color:#9eacc2}.tag{background:#153b35;color:#73e0b3;padding:6px 10px;border-radius:20px;font-size:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px}
+.card{background:#131e30;border:1px solid #26364e;border-radius:14px;padding:18px}
+label{display:block;margin:12px 0 7px;color:#b7c4d7;font-size:13px}
+textarea,input{width:100%;box-sizing:border-box;background:#0b1423;border:1px solid #34445e;color:#fff;border-radius:9px;padding:12px}
+textarea{min-height:85px}button{background:#3987f5;color:#fff;border:0;border-radius:9px;padding:11px 15px;font-weight:600;cursor:pointer;margin-top:12px}
+button.secondary{background:#293950}.out{white-space:pre-wrap;background:#0b1423;border-radius:9px;padding:12px;min-height:50px;color:#c9d6e8;font-size:13px;overflow:auto}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}.stat{background:#131e30;padding:14px;border-radius:10px}.stat b{font-size:24px;display:block}
+@media(max-width:720px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}}
+</style></head>
+<body><div class="wrap">
+<header><div><h1>Drone Security Analyst</h1><p>Natural-language driven open-vocabulary monitoring</p></div><span class="tag">YOLO-World · CLIP · Gemini</span></header>
+<div class="card">
+<h3>1. Configure monitoring</h3>
+<label>Describe what you want to monitor</label>
+<textarea id="instruction">Track a blue sedan and alert if it appears more than twice</textarea>
+<button onclick="configure()">Save monitoring instruction</button>
+<div id="config" class="out">No monitoring configuration loaded.</div>
+</div>
+<div class="grid">
+<div class="card"><h3>2. Analyze video</h3><p>Upload a short MP4/MOV surveillance clip.</p>
+<input type="file" id="video" accept="video/*"><button onclick="analyze()">Analyze video</button>
+<div id="analysis" class="out">Waiting for video.</div></div>
+<div class="card"><h3>3. Ask the agent</h3><label>Question</label>
+<input id="question" value="How many target events were detected?">
+<button onclick="ask()">Ask Gemini</button><div id="answer" class="out">No question submitted.</div></div>
+</div>
+<div class="card" style="margin-top:16px"><h3>4. Search indexed frames</h3>
+<input id="query" value="blue sedan near the gate"><button onclick="searchFrames()">Semantic search</button>
+<div id="search" class="out">Search results will appear here.</div></div>
+<div class="stats" id="stats"></div>
+<div class="grid">
+<div class="card"><h3>Recent events</h3><button class="secondary" onclick="loadEvents()">Refresh events</button><div id="events" class="out"></div></div>
+<div class="card"><h3>Security alerts</h3><button class="secondary" onclick="loadAlerts()">Refresh alerts</button><div id="alerts" class="out"></div></div>
+</div></div>
+<script>
+async function req(url,opts={}){let r=await fetch(url,opts);let j=await r.json();if(!r.ok)throw Error(j.detail||JSON.stringify(j));return j}
+async function configure(){try{let j=await req('/api/monitoring/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({instruction:document.getElementById('instruction').value})});document.getElementById('config').textContent=JSON.stringify(j.configuration,null,2)}catch(e){alert(e)}}
+async function analyze(){let f=document.getElementById('video').files[0];if(!f)return alert('Choose a video first');let fd=new FormData();fd.append('file',f);document.getElementById('analysis').textContent='Processing video… this can take time.';try{let j=await req('/api/videos/analyze',{method:'POST',body:fd});document.getElementById('analysis').textContent=JSON.stringify(j,null,2);refresh()}catch(e){document.getElementById('analysis').textContent=String(e)}}
+async function ask(){try{let j=await req('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:document.getElementById('question').value})});document.getElementById('answer').textContent=j.answer}catch(e){alert(e)}}
+async function searchFrames(){try{let j=await req('/api/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:document.getElementById('query').value,limit:10})});document.getElementById('search').textContent=JSON.stringify(j.results,null,2)}catch(e){alert(e)}}
+async function loadEvents(){try{let j=await req('/api/events');document.getElementById('events').textContent=JSON.stringify(j,null,2)}catch(e){alert(e)}}
+async function loadAlerts(){try{let j=await req('/api/alerts');document.getElementById('alerts').textContent=JSON.stringify(j,null,2)}catch(e){alert(e)}}
+async function refresh(){try{let s=await req('/api/stats');document.getElementById('stats').innerHTML=Object.entries(s).map(([k,v])=>`<div class="stat"><b>${v}</b>${k}</div>`).join('');loadEvents();loadAlerts()}catch(e){}}
+refresh();
+</script></body></html>
